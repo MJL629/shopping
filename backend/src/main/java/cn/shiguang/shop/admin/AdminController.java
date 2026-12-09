@@ -69,7 +69,7 @@ public class AdminController {
   @ResponseStatus(HttpStatus.CREATED)
   public Map<String, Object> create(@Valid @RequestBody ProductEdit p) {
     checkImage(p.imageUrl());
-    // The generated key avoids assuming any consecutive ID sequence.
+    // 由数据库生成自增主键，而不是推测下一个编号。
     org.springframework.jdbc.support.GeneratedKeyHolder keys =
         new org.springframework.jdbc.support.GeneratedKeyHolder();
     jdbc.sql(
@@ -84,7 +84,18 @@ public class AdminController {
         .param("description", p.description())
         .param("active", p.active())
         .update(keys);
-    return Map.of("id", keys.getKey().longValue());
+    return Map.of("id", generatedId(keys));
+  }
+
+  /** 读取刚插入商品的自增主键。 */
+  private long generatedId(org.springframework.jdbc.support.GeneratedKeyHolder keys) {
+    // MySQL 只返回自增主键一列；H2 等数据库会把带默认值的 created_at 一并返回，
+    // 所以按列名找 id，而不是假设结果里只有一列。
+    Map<String, Object> row = keys.getKeyList().get(0);
+    for (Map.Entry<String, Object> entry : row.entrySet()) {
+      if ("id".equalsIgnoreCase(entry.getKey())) return ((Number) entry.getValue()).longValue();
+    }
+    return ((Number) row.values().iterator().next()).longValue();
   }
 
   @PutMapping("/products/{id}")
