@@ -1,0 +1,4 @@
+# Python 辅助脚本的格式规范。运行 `black scripts` 可自动修正排版。
+[tool.black]
+line-length = 88
+target-version = ["py39"]
