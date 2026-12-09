@@ -143,7 +143,7 @@ def main():
     check("admin shipment")
     for attempt in range(55):
         messages = admin.call("/admin/mail")
-        mail = next((m for m in messages if m["order_id"] == order["id"]), None)
+        mail = next((m for m in messages if m["orderId"] == order["id"]), None)
         if mail and mail["status"] == "CAPTURED":
             break
         time.sleep(1)
