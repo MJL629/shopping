@@ -2,6 +2,7 @@
 package cn.shiguang.shop;
 
 import static org.assertj.core.api.Assertions.*;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -189,7 +190,11 @@ class ShoppingFlowTest {
         .andExpect(status().isConflict());
     mvc.perform(post("/api/auth/logout").session(session).with(csrf()))
         .andExpect(status().isNoContent());
-    mvc.perform(get("/api/cart")).andExpect(status().isUnauthorized());
+    // 必须带着原会话再访问：匿名请求本来就返回 401，无法证明登录态已失效。
+    mvc.perform(get("/api/cart").session(session)).andExpect(status().isUnauthorized());
+    mvc.perform(get("/api/auth/session").session(session))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.user").value(nullValue()));
     mvc.perform(
             post("/api/auth/login")
                 .with(csrf())

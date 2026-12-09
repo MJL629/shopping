@@ -60,13 +60,15 @@ class AuthBoundaryTest {
 
   @Test
   void multibytePasswordBeyondBcryptLimitIsRejectedAsInput() throws Exception {
+    // 30 个汉字共 90 个 UTF-8 字节：字符数没有超过 @Size 的 72 上限，
+    // 只能由控制器里的字节长度检查拦下。
     mvc.perform(
             post("/api/auth/login")
                 .with(csrf())
                 .contentType("application/json")
                 .content(
                     json.writeValueAsString(
-                        Map.of("username", "missing_user", "password", "密码".repeat(25)))))
+                        Map.of("username", "missing_user", "password", "密码".repeat(30)))))
         .andExpect(status().isBadRequest());
   }
 }
