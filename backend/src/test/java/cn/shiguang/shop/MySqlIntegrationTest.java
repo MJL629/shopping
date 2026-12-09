@@ -21,7 +21,7 @@ import org.springframework.transaction.support.TransactionTemplate;
       "spring.datasource.username=${MYSQL_TEST_USER}",
       "spring.datasource.password=${MYSQL_TEST_PASSWORD}",
       "spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver",
-      "MAIL_INITIAL_DELAY_MS=3600000"
+      "shop.mail.initial-delay=3600000"
     })
 class MySqlIntegrationTest {
   @Autowired JdbcClient jdbc;

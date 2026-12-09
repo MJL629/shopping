@@ -1,6 +1,10 @@
+# 拾光小铺运行配置。各项均可用同名环境变量覆盖（例如 PORT、DB_PASSWORD、MAIL_MODE），
+# 部署时的取值见 .env.example 与 compose.yaml。
 server:
+  # 默认只监听本机回环地址；容器中以 0.0.0.0 对外提供服务。
   address: ${SERVER_ADDRESS:127.0.0.1}
   port: ${PORT:18080}
+  # 部署在 Caddy 等反向代理之后时，信任代理传入的协议与主机头。
   forward-headers-strategy: framework
   servlet:
     session:
@@ -8,9 +12,12 @@ server:
       cookie:
         http-only: true
         same-site: lax
+        # 仅通过 HTTPS 访问时设为 true，浏览器才会在后续请求里携带会话 Cookie。
         secure: ${SESSION_COOKIE_SECURE:false}
+
 spring:
   servlet:
+    # 后台上传图片的大小上限。
     multipart:
       max-file-size: 4MB
       max-request-size: 5MB
@@ -30,14 +37,35 @@ spring:
       mail.smtp.writetimeout: 5000
       mail.smtp.localhost: localhost
   datasource:
+    # 数据库密码必须由环境变量 DB_PASSWORD 提供，不设默认值。
     url: ${DB_URL:jdbc:mysql://127.0.0.1:13306/shiguang_shop?useUnicode=true&characterEncoding=UTF-8&connectionTimeZone=Asia/Shanghai}
     username: ${DB_USERNAME:shiguang_app}
     password: ${DB_PASSWORD}
   flyway:
     enabled: true
   mvc:
+    # 校验失败等错误以 RFC 7807 的 problem+json 格式返回，其中的 detail 字段可直接展示给用户。
     problemdetails:
       enabled: true
   web:
     resources:
       add-mappings: true
+
+# 本项目自己的配置，与 ShopProperties 一一对应。
+shop:
+  demo:
+    # 演示账号的密码只通过环境变量注入；环境变量为空时不创建对应账号。
+    admin-password: ${DEMO_ADMIN_PASSWORD:}
+    customer-password: ${DEMO_CUSTOMER_PASSWORD:}
+    # 是否写入 32 笔明确标记的预置演示订单。
+    seed-orders: ${DEMO_SEED_ORDERS:false}
+  mail:
+    from: ${MAIL_FROM:noreply@shiguang.example}
+    # LOCAL_CAPTURE：邮件只到达本机测试邮箱，发送记录标记为 CAPTURED；
+    # SMTP：连接真实邮件服务，发送成功后标记为 SENT。
+    mode: ${MAIL_MODE:LOCAL_CAPTURE}
+    # 发件箱的轮询间隔与首次延迟（毫秒）。
+    poll-interval: ${MAIL_POLL_MS:5000}
+    initial-delay: ${MAIL_INITIAL_DELAY_MS:5000}
+  # 后台上传图片的保存目录；容器中挂载为持久化卷。
+  upload-dir: ${SHOP_UPLOAD_DIR:.local/uploads}

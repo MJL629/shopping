@@ -22,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
       "spring.datasource.username=sa",
       "spring.datasource.password=",
       "spring.datasource.driver-class-name=org.h2.Driver",
-      "MAIL_INITIAL_DELAY_MS=3600000"
+      "shop.mail.initial-delay=3600000"
     })
 @AutoConfigureMockMvc
 @Transactional

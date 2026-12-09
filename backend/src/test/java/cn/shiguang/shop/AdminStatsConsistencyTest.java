@@ -28,7 +28,9 @@ import org.springframework.transaction.annotation.Transactional;
       "spring.datasource.username=sa",
       "spring.datasource.password=",
       "spring.datasource.driver-class-name=org.h2.Driver",
-      "MAIL_INITIAL_DELAY_MS=3600000"
+      "shop.mail.initial-delay=3600000",
+      // 本类按自己写入的订单逐项核对统计值，预置演示订单会混入销售额，因此关闭。
+      "shop.demo.seed-orders=false"
     })
 @AutoConfigureMockMvc
 @Transactional

@@ -26,7 +26,9 @@ import org.springframework.transaction.annotation.Transactional;
       "spring.datasource.username=sa",
       "spring.datasource.password=",
       "spring.datasource.driver-class-name=org.h2.Driver",
-      "MAIL_INITIAL_DELAY_MS=3600000"
+      "shop.mail.initial-delay=3600000",
+      // 本类断言商品 1 的库存是迁移写入的初始值，预置演示订单会扣减库存，因此关闭。
+      "shop.demo.seed-orders=false"
     })
 @AutoConfigureMockMvc
 @Transactional

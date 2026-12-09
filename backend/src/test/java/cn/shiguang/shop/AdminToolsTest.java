@@ -28,9 +28,9 @@ import org.springframework.transaction.annotation.Transactional;
       "spring.datasource.username=sa",
       "spring.datasource.password=",
       "spring.datasource.driver-class-name=org.h2.Driver",
-      "SHOP_UPLOAD_DIR=.local/test-uploads",
-      "DEMO_SEED_ORDERS=false",
-      "MAIL_POLL_MS=3600000"
+      "shop.upload-dir=.local/test-uploads",
+      "shop.demo.seed-orders=false",
+      "shop.mail.poll-interval=3600000"
     })
 @AutoConfigureMockMvc
 @Transactional
