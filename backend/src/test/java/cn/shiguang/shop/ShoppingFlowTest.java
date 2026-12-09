@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import cn.shiguang.shop.auth.ShopPrincipal;
 import cn.shiguang.shop.cart.CartService;
 import cn.shiguang.shop.order.OrderService;
+import cn.shiguang.shop.order.OrderStatus;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.UUID;
@@ -124,7 +125,7 @@ class ShoppingFlowTest {
     assertThatThrownBy(() -> orders.ship(order.id(), "DEMO-001")).hasMessageContaining("409");
     orders.pay(user, order.id());
     orders.ship(order.id(), "DEMO-001");
-    assertThat(orders.get(user, order.id(), false).status()).isEqualTo("SHIPPED");
+    assertThat(orders.get(user, order.id(), false).status()).isEqualTo(OrderStatus.SHIPPED);
     assertThat(
             jdbc.sql("SELECT COUNT(*) FROM mail_outbox WHERE order_id=:id")
                 .param("id", order.id())
@@ -132,7 +133,7 @@ class ShoppingFlowTest {
                 .single())
         .isEqualTo(1);
     assertThatThrownBy(() -> orders.ship(order.id(), "DEMO-002")).hasMessageContaining("409");
-    assertThat(orders.complete(user, order.id()).status()).isEqualTo("COMPLETED");
+    assertThat(orders.complete(user, order.id()).status()).isEqualTo(OrderStatus.COMPLETED);
   }
 
   @Test

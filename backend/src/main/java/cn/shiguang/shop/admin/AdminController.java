@@ -2,6 +2,7 @@
 // SecurityConfiguration.
 package cn.shiguang.shop.admin;
 
+import cn.shiguang.shop.order.OrderPage;
 import cn.shiguang.shop.order.OrderService;
 import cn.shiguang.shop.order.OrderView;
 import jakarta.validation.Valid;
@@ -143,7 +144,7 @@ public class AdminController {
   }
 
   @GetMapping("/orders")
-  public OrderService.OrderPage orders(
+  public OrderPage orders(
       @RequestParam(defaultValue = "") @Size(max = 30) String status,
       @RequestParam(defaultValue = "") @Size(max = 80) String keyword,
       @RequestParam(defaultValue = "1") @Min(1) @Max(1000000) int page,

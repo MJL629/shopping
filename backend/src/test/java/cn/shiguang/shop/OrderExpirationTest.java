@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.*;
 
 import cn.shiguang.shop.cart.CartService;
 import cn.shiguang.shop.order.OrderService;
+import cn.shiguang.shop.order.OrderStatus;
 import java.time.LocalDateTime;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -58,7 +59,7 @@ class OrderExpirationTest {
         .update();
     orders.expire(order.id());
     orders.expire(order.id());
-    assertThat(orders.get(user, order.id(), false).status()).isEqualTo("CANCELLED");
+    assertThat(orders.get(user, order.id(), false).status()).isEqualTo(OrderStatus.CANCELLED);
     assertThat(jdbc.sql("SELECT stock FROM product WHERE id=1").query(Integer.class).single())
         .isEqualTo(before);
   }
@@ -80,7 +81,7 @@ class OrderExpirationTest {
         .param("id", order.id())
         .update();
     orders.expire(order.id());
-    assertThat(orders.get(user, order.id(), false).status()).isEqualTo("PAID");
+    assertThat(orders.get(user, order.id(), false).status()).isEqualTo(OrderStatus.PAID);
     assertThat(jdbc.sql("SELECT stock FROM product WHERE id=1").query(Integer.class).single())
         .isEqualTo(before - 1);
   }
