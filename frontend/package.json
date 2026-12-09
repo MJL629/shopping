@@ -8,8 +8,8 @@
     "build": "vite build",
     "test": "node --test \"test/**/*.test.js\"",
     "lint": "eslint .",
-    "format": "prettier --write . --ignore-unknown --ignore-path ../.prettierignore ../backend/pom.xml ../compose.yaml ../README.md ../docs ../.github ../.prettierrc.json",
-    "format:check": "prettier --check . --ignore-unknown --ignore-path ../.prettierignore ../backend/pom.xml ../compose.yaml ../README.md ../docs ../.github ../.prettierrc.json",
+    "format": "prettier --write . --ignore-unknown --ignore-path ../.prettierignore ../backend/pom.xml ../compose.yaml ../deploy ../README.md ../docs ../.github ../.prettierrc.json",
+    "format:check": "prettier --check . --ignore-unknown --ignore-path ../.prettierignore ../backend/pom.xml ../compose.yaml ../deploy ../README.md ../docs ../.github ../.prettierrc.json",
     "preview": "vite preview --host 127.0.0.1 --port 15173 --strictPort"
   },
   "dependencies": {

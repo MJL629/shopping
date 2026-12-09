@@ -34,3 +34,40 @@ MySQL持久化卷应定期备份。修改数据库结构应新增Flyway迁移，
 ## 本机使用
 
 `python scripts/local.py start` 启动本机应用；`build` 构建并测试，`restart`切换至新构建。运行副本保存在 `.local/run/`，构建输出保存在 `backend/target/`。脚本只停止经过命令行路径核对的本项目后端进程。
+
+## 只有公网 IP、没有域名时
+
+`compose.yaml` 依赖域名签发 HTTPS 证书。暂时没有域名、只想先用公网 IP 演示时，可以使用 `deploy/compose.http.yaml`：它与 `compose.yaml` 的区别只是去掉了 Caddy，由应用直接对外提供 80 端口。
+
+```bash
+# 在项目根目录，先准备好 .env（SHOP_DOMAIN 可以留空），然后：
+docker compose -f deploy/compose.http.yaml up -d --build
+```
+
+之后访问 `http://服务器公网IP/`。数据库同样不对外开放端口，数据与上传图片同样使用持久化卷。
+
+这个方式有三点需要知道：
+
+- 全程 HTTP，登录会话以明文传输，只适合课程演示，不要在此环境使用真实密码。课程验收如果要求 HTTPS，仍需域名并改用 `compose.yaml`。
+- `SESSION_COOKIE_SECURE` 在这个文件中固定为 `false`。通过 HTTP 访问时它必须是 `false`，否则浏览器不会回传会话 Cookie，登录后仍然显示未登录；换回 HTTPS 时要改回 `true`。
+- 该文件在本机没有 Docker 的条件下未实际启动，只确认了能被 Compose 解析。首次使用时请按下面的“正式验收步骤”实际走一遍，并把结果补充到 `docs/verification.md`。
+
+两种方式使用同一组环境变量，含义见 `.env.example` 中的注释。
+
+## 查看运行日志与排错
+
+应用把关键操作写入日志：下单、付款、取消、发货、确认收货、超时自动取消，以及登录成功与失败、邮件发送结果、商品新增与上下架、被拒绝的图片上传。日志中只有订单号、用户编号等标识，不包含收件人邮箱和密码。
+
+```bash
+docker compose logs -f app            # 使用 compose.yaml 时
+docker compose -f deploy/compose.http.yaml logs -f app   # 使用 HTTP 方式时
+```
+
+本机运行时日志在 `.local/backend.log`。常见情况：
+
+| 现象                           | 先检查什么                                                                    |
+| ------------------------------ | ----------------------------------------------------------------------------- |
+| 启动后健康检查不是 UP          | `DB_PASSWORD` 等数据库变量是否正确；MySQL 是否已就绪                          |
+| 登录后刷新又变成未登录         | 通过 HTTP 访问时 `SESSION_COOKIE_SECURE` 是否为 `false`                       |
+| 发货后邮件状态一直是“发送失败” | `MAIL_HOST`、端口、账号与发件地址；后台“发货邮件”页会显示失败原因，可点击重试 |
+| 新增商品时提示图片地址无效     | 只能使用本站已有图片，或先通过上传按钮上传 JPEG/PNG                           |

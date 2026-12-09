@@ -57,6 +57,23 @@ jobs:
       - name: Verify Spring Boot backend
         working-directory: backend
         run: mvn -B -ntp verify
+      # 校验两份部署编排文件能够被 Compose 解析（只检查配置，不启动容器）。
+      - name: Validate deployment Compose files
+        run: |
+          mkdir -p .local
+          cat > .local/compose-check.env <<'ENV'
+          SHOP_DOMAIN=shop.example.test
+          DB_PASSWORD=compose-check-only-password
+          MYSQL_ROOT_PASSWORD=compose-check-only-root
+          DEMO_ADMIN_PASSWORD=Compose-Check-Only-Admin
+          DEMO_CUSTOMER_PASSWORD=Compose-Check-Only-Customer
+          MAIL_HOST=smtp.example.test
+          MAIL_USERNAME=compose-check
+          MAIL_PASSWORD=compose-check-only
+          MAIL_FROM=noreply@example.test
+          ENV
+          docker compose --env-file .local/compose-check.env config -q
+          docker compose -f deploy/compose.http.yaml --env-file .local/compose-check.env config -q
       - name: Save test and coverage reports
         if: success() || failure()
         uses: actions/upload-artifact@v4

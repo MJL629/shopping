@@ -1,0 +1,63 @@
+# AI 辅助配置（Codex、ZCode）。没有域名时的临时演示部署：通过服务器公网 IP 直接访问，不提供 HTTPS。
+#
+# 与根目录的 compose.yaml 相比，本文件去掉了 Caddy，由应用直接对外提供 80 端口，其余设置相同。
+# 课程验收如果要求 HTTPS，请使用 compose.yaml 并准备域名。
+#
+# 用法（先在项目根目录准备 .env，SHOP_DOMAIN 留空即可）：
+#   docker compose -f deploy/compose.http.yaml up -d --build
+#   浏览器访问 http://服务器公网IP/
+#
+# 注意：HTTP 下登录会话与 CSRF 令牌以明文传输，仅用于课程演示，不要在此环境使用真实密码。
+services:
+  mysql:
+    image: mysql:8.4.13
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: shiguang_shop
+      MYSQL_USER: shiguang_app
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      TZ: Asia/Shanghai
+    command: ["--default-time-zone=+08:00"]
+    volumes: ["mysql-data:/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [private]
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      mysql: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/shiguang_shop?useUnicode=true&characterEncoding=UTF-8&connectionTimeZone=Asia/Shanghai
+      DB_USERNAME: shiguang_app
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:?Set a strong admin password}
+      DEMO_CUSTOMER_PASSWORD: ${DEMO_CUSTOMER_PASSWORD:?Set a test account password}
+      DEMO_SEED_ORDERS: ${DEMO_SEED_ORDERS:-false}
+      MAIL_HOST: ${MAIL_HOST:?Set your SMTP host}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:?Set your SMTP username}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:?Set your SMTP password}
+      MAIL_FROM: ${MAIL_FROM:?Set your sender address}
+      MAIL_MODE: SMTP
+      MAIL_AUTH: "true"
+      MAIL_STARTTLS: "true"
+      # 通过 HTTP 访问时必须为 false，否则浏览器不会回传会话 Cookie，登录后仍然显示未登录。
+      SESSION_COOKIE_SECURE: "false"
+      SHOP_UPLOAD_DIR: /app/uploads
+      TZ: Asia/Shanghai
+    volumes: ["shop-uploads:/app/uploads"]
+    ports: ["80:8080"]
+    # 应用需要连接外部的 SMTP 服务，因此除了内部网络还要接入可以出网的网络。
+    networks: [private, web]
+volumes:
+  mysql-data:
+  shop-uploads:
+networks:
+  private:
+    internal: true
+  web:
