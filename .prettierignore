@@ -1,0 +1,13 @@
+# 依赖、构建产物与本机运行目录
+**/node_modules/
+frontend/dist/
+backend/target/
+.local/
+
+# 由脚本生成的数据快照与随应用保存的图片
+data/
+frontend/public/
+
+# 依赖锁文件与早期静态样稿
+frontend/pnpm-lock.yaml
+design/

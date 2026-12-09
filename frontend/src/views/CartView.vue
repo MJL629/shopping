@@ -181,7 +181,7 @@ onMounted(load);
       </article>
       <a class="back-link" href="#/">← 继续挑选小物</a>
     </section>
-    <aside class="checkout-panel" id="checkout-panel">
+    <aside id="checkout-panel" class="checkout-panel">
       <span class="kicker">READY TO BRING THEM HOME</span>
       <h2>订单与收件资料</h2>
       <form @submit.prevent="checkout">

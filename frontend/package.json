@@ -6,14 +6,23 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 15173 --strictPort",
     "build": "vite build",
-    "test": "node --test",
+    "test": "node --test \"test/**/*.test.js\"",
+    "lint": "eslint .",
+    "format": "prettier --write . --ignore-unknown --ignore-path ../.prettierignore ../backend/pom.xml ../compose.yaml ../README.md ../docs ../.github ../.prettierrc.json",
+    "format:check": "prettier --check . --ignore-unknown --ignore-path ../.prettierignore ../backend/pom.xml ../compose.yaml ../README.md ../docs ../.github ../.prettierrc.json",
     "preview": "vite preview --host 127.0.0.1 --port 15173 --strictPort"
   },
   "dependencies": {
     "vue": "3.5.45"
   },
   "devDependencies": {
-    "vite": "^7.3.0",
-    "@vitejs/plugin-vue": "^6.0.0"
+    "@eslint/js": "^10.0.1",
+    "@vitejs/plugin-vue": "^6.0.0",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-vue": "^10.13.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "vite": "^7.3.0"
   }
 }

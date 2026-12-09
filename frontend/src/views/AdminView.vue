@@ -2,7 +2,7 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import { request } from "../lib/api";
-import { validReportRange } from '../lib/report-range';
+import { validReportRange } from "../lib/report-range";
 import { notify, money, statuses, time } from "../lib/shop";
 const tab = ref("overview"),
   stats = ref(null),
@@ -76,7 +76,13 @@ const trend = computed(() => {
   }));
 });
 async function load() {
-  if (tab.value==='overview' && !validReportRange(fromDate.value,toDate.value)) { notify('请选择前后顺序正确且不超过一年的日期范围','error');return; }
+  if (
+    tab.value === "overview" &&
+    !validReportRange(fromDate.value, toDate.value)
+  ) {
+    notify("请选择前后顺序正确且不超过一年的日期范围", "error");
+    return;
+  }
   loading.value = true;
   error.value = "";
   try {
@@ -152,7 +158,10 @@ async function restore(product) {
   }
 }
 async function exportReport() {
-  if(!validReportRange(fromDate.value,toDate.value)){notify('请先修正报表日期范围','error');return;}
+  if (!validReportRange(fromDate.value, toDate.value)) {
+    notify("请先修正报表日期范围", "error");
+    return;
+  }
   try {
     const blob = await request("/admin/reports/sales.csv?" + reportQuery(), {
       responseType: "blob",
@@ -336,7 +345,13 @@ onMounted(load);
           <h2>所选日期销售趋势</h2>
           <span>按付款日期统计</span>
         </div>
-        <div class="bar-chart" role="img" :aria-label="stats.range.from+'至'+stats.range.to+'每天销售额柱状图'">
+        <div
+          class="bar-chart"
+          role="img"
+          :aria-label="
+            stats.range.from + '至' + stats.range.to + '每天销售额柱状图'
+          "
+        >
           <div
             v-for="point in trend"
             :key="point.day"
@@ -398,15 +413,20 @@ onMounted(load);
         >
           <span class="rank">{{ String(index + 1).padStart(2, "0") }}</span>
           <div>
-            <strong>{{ item.product_name }}</strong
-            ><small>{{ item.units }} 件</small>
+            <strong>{{ item.product_name }}</strong><small
+              >{{ item.units }} 件</small
+            >
           </div>
           <span>¥{{ money(item.revenue) }}</span>
         </div>
       </article>
     </div>
     <div class="dashboard-note">
-      {{ stats.range.includeSamples ? '统计包含预置演示订单与本次体验订单' : '已排除预置演示订单，仅统计本次体验订单' }}；价格与付款均为课程演示，不代表真实经营收入。
+      {{
+        stats.range.includeSamples
+          ? "统计包含预置演示订单与本次体验订单"
+          : "已排除预置演示订单，仅统计本次体验订单"
+      }}；价格与付款均为课程演示，不代表真实经营收入。
     </div>
   </section>
   <section v-else-if="tab === 'products'">
@@ -453,8 +473,9 @@ onMounted(load);
                   "
                 />
                 <div>
-                  <strong>{{ product.name }}</strong
-                  ><small>ID {{ product.id }}</small>
+                  <strong>{{ product.name }}</strong><small
+                    >ID {{ product.id }}</small
+                  >
                 </div>
               </div>
             </td>
@@ -531,8 +552,10 @@ onMounted(load);
       <article v-for="order in orders" :key="order.id" class="order-card">
         <div class="order-top">
           <div>
-            <strong>{{ order.orderNumber }}</strong
-            ><span v-if="order.sample" class="sample-badge">预置演示</span
+            <strong>{{ order.orderNumber }}</strong><span
+              v-if="order.sample"
+              class="sample-badge"
+              >预置演示</span
             ><span class="muted"
               >{{ time(order.createdAt) }} · {{ order.recipientName }}</span
             >
@@ -599,8 +622,9 @@ onMounted(load);
         <tbody>
           <tr v-for="mail in mails" :key="mail.id">
             <td>
-              <strong>{{ mail.subject }}</strong
-              ><small class="block muted">{{ mail.order_number }}</small>
+              <strong>{{ mail.subject }}</strong><small class="block muted">{{
+                mail.order_number
+              }}</small>
             </td>
             <td>{{ mail.recipient }}</td>
             <td>
@@ -612,8 +636,7 @@ onMounted(load);
                   SENDING: "发送中",
                   FAILED: "发送失败",
                 }[mail.status]
-              }}</span
-              ><small v-if="mail.last_error" class="block danger">{{
+              }}</span><small v-if="mail.last_error" class="block danger">{{
                 mail.last_error
               }}</small>
             </td>

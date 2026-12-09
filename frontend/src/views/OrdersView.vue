@@ -96,8 +96,10 @@ onMounted(load);
     <article v-for="order in orders" :key="order.id" class="order-card">
       <div class="order-top">
         <div>
-          <span class="order-number">{{ order.orderNumber }}</span
-          ><span v-if="order.sample" class="sample-badge">预置演示</span
+          <span class="order-number">{{ order.orderNumber }}</span><span
+            v-if="order.sample"
+            class="sample-badge"
+            >预置演示</span
           ><span class="muted">{{ time(order.createdAt) }}</span>
         </div>
         <span class="status-badge" :class="order.status">{{

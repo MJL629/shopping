@@ -1,0 +1,5 @@
+# 构建产物、随应用保存的图片与依赖锁文件不参与格式化。
+dist/
+node_modules/
+public/
+pnpm-lock.yaml

@@ -66,8 +66,9 @@ onBeforeUnmount(() => window.removeEventListener("hashchange", routeChanged));
         登录 / 注册
       </button>
       <div v-else class="user-menu">
-        <span>{{ shop.user.displayName }}</span
-        ><button @click="logout">退出</button>
+        <span>{{ shop.user.displayName }}</span><button @click="logout">
+          退出
+        </button>
       </div>
       <a
         class="bag-button"
@@ -147,8 +148,7 @@ onBeforeUnmount(() => window.removeEventListener("hashchange", routeChanged));
     >
       <span aria-hidden="true">{{
         shop.toastKind === "error" ? "!" : "✓"
-      }}</span
-      >{{ shop.toast
+      }}</span>{{ shop.toast
       }}<button aria-label="关闭提示" @click="shop.toast = ''">×</button>
     </div></Transition
   >

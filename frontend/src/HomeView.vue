@@ -233,9 +233,6 @@ const money = (value) => Number(value).toFixed(2);
               @click="showProduct(product.id)"
             >
               <img
-                @error="
-                  (event) => (event.target.src = '/images/book-fallback.svg')
-                "
                 :class="{
                   'study-cover': product.sourceType === 'OPEN_LIBRARY',
                   'catalog-image': ['DUMMYJSON', 'MERCHANT_CATALOG'].includes(
@@ -245,13 +242,17 @@ const money = (value) => Number(value).toFixed(2);
                 :src="product.imageUrl"
                 :alt="product.name + '商品图片'"
                 loading="lazy"
+                @error="
+                  (event) => (event.target.src = '/images/book-fallback.svg')
+                "
               /><span v-if="product.stock === 0" class="sold-out"
                 >暂时售罄</span
               >
             </button>
             <div class="meta">
-              <span>{{ product.category }}</span
-              ><span>{{ product.tagline }}</span>
+              <span>{{ product.category }}</span><span>{{
+                product.tagline
+              }}</span>
             </div>
             <div class="product-line">
               <h3>{{ product.name }}</h3>
@@ -300,10 +301,10 @@ const money = (value) => Number(value).toFixed(2);
       <div class="product-detail-body">
         <div class="detail-gallery">
           <img
-            @error="(event) => (event.target.src = '/images/book-fallback.svg')"
             class="dialog-image"
             :src="currentImage"
             :alt="selected.name + '商品图片'"
+            @error="(event) => (event.target.src = '/images/book-fallback.svg')"
           />
           <div
             v-if="gallery.length > 1"

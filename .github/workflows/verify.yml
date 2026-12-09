@@ -1,7 +1,7 @@
 name: Verify shop
+# 推送到任意分支以及提交 Pull Request 时都会执行完整验证。
 on:
   push:
-    branches: [main]
   pull_request:
 permissions:
   contents: read
@@ -30,29 +30,42 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: "21"
           cache: maven
           cache-dependency-path: backend/pom.xml
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: "24"
       - uses: pnpm/action-setup@v4
         with:
           version: 11.25.0
       - name: Install locked frontend dependencies
         working-directory: frontend
         run: pnpm install --frozen-lockfile
-      - name: Build Vue frontend
+      - name: Lint and check frontend formatting
         working-directory: frontend
-        run: pnpm exec vite build
-      - name: Verify timestamp display
+        run: |
+          pnpm lint
+          pnpm format:check
+      - name: Test and build Vue frontend
         working-directory: frontend
-        run: node --test
+        run: |
+          pnpm test
+          pnpm exec vite build
       - name: Verify local SMTP inbox
         run: python3 scripts/test_mail_capture.py
       - name: Verify Spring Boot backend
         working-directory: backend
         run: mvn -B -ntp verify
+      - name: Save test and coverage reports
+        if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            backend/target/surefire-reports/
+            backend/target/site/jacoco/
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
           name: shiguang-shop-jar

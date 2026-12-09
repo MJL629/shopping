@@ -47,7 +47,12 @@ services:
     restart: unless-stopped
     environment: { SHOP_DOMAIN: "${SHOP_DOMAIN:?Set SHOP_DOMAIN}" }
     ports: ["80:80", "443:443", "443:443/udp"]
-    volumes: ["./deploy/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy-data:/data", "caddy-config:/config"]
+    volumes:
+      [
+        "./deploy/Caddyfile:/etc/caddy/Caddyfile:ro",
+        "caddy-data:/data",
+        "caddy-config:/config",
+      ]
     depends_on: [app]
     networks: [web]
 volumes:

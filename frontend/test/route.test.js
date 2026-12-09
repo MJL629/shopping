@@ -7,5 +7,6 @@ test("direct cart, order and admin routes survive initialization", () => {
     assert.equal(routeFromHash("#" + path), path);
     assert.equal(routeFromHash("#" + path + "?page=2"), path);
   }
-  for (const hash of ["", "#", "#collection"]) assert.equal(routeFromHash(hash), "/");
+  for (const hash of ["", "#", "#collection"])
+    assert.equal(routeFromHash(hash), "/");
 });

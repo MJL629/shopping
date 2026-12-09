@@ -52,17 +52,17 @@ Spring Boot + Vue + MySQL 校园生活选物商城，包含商品浏览、账号
 
 ## 目录说明
 
-| 路径 | 用途 |
-| --- | --- |
-| frontend/src | Vue页面、接口调用、账号与购物状态 |
-| frontend/public/images | 原创插画及本地商品图片 |
-| backend/src/main/java | 商品、账号权限、购物袋、订单、邮件、管理模块 |
-| backend/src/main/resources/db/migration | 数据库版本迁移与商品快照 |
-| backend/src/test | 集成测试及事务测试 |
-| scripts | 环境配置、构建、启动、数据导入、HTTP验收 |
-| data/catalog.json | 商品来源记录 |
-| docs | 需求、设计、验证与AI使用记录 |
-| design | 最初的风格样稿 |
+| 路径                                    | 用途                                         |
+| --------------------------------------- | -------------------------------------------- |
+| frontend/src                            | Vue页面、接口调用、账号与购物状态            |
+| frontend/public/images                  | 原创插画及本地商品图片                       |
+| backend/src/main/java                   | 商品、账号权限、购物袋、订单、邮件、管理模块 |
+| backend/src/main/resources/db/migration | 数据库版本迁移与商品快照                     |
+| backend/src/test                        | 集成测试及事务测试                           |
+| scripts                                 | 环境配置、构建、启动、数据导入、HTTP验收     |
+| data/catalog.json                       | 商品来源记录                                 |
+| docs                                    | 需求、设计、验证与AI使用记录                 |
+| design                                  | 最初的风格样稿                               |
 
 ## 数据与AI使用
 
