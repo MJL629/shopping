@@ -7,14 +7,23 @@ ROOT = Path(__file__).resolve().parents[1]
 LOCAL = ROOT / ".local"
 
 
+def find_java():
+    """优先使用 setup-local.py 下载的便携 JDK，其次是系统 PATH 中的 java。"""
+    bundled = next((LOCAL / "jdk").glob("*/bin/java.exe"), None)
+    if bundled:
+        return bundled
+    on_path = shutil.which("java")
+    if not on_path:
+        raise RuntimeError(
+            "未找到 Java。请先运行 python scripts/setup-local.py 下载便携 JDK，"
+            "或安装 JDK 21 并加入 PATH。"
+        )
+    return Path(on_path)
+
+
 def tools():
     return {
-        "java": next(
-            (LOCAL / "jdk").glob("*/bin/java.exe"),
-            Path(
-                "C:/Program Files/JetBrains/PyCharm Community Edition 2023.1.4/jbr/bin/java.exe"
-            ),
-        ),
+        "java": find_java(),
         "maven": next((LOCAL / "maven").glob("*/bin/mvn.cmd")),
         "mysqld": next((LOCAL / "mysql").glob("*/bin/mysqld.exe")),
         "mysql": next((LOCAL / "mysql").glob("*/bin/mysql.exe")),
