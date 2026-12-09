@@ -5,6 +5,8 @@ import cn.shiguang.shop.ShopProperties;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -26,6 +28,8 @@ public class MailDispatcher {
 
   /** 任务被认领后超过这个时长仍未结束，视为处理它的进程已经崩溃。 */
   private static final Duration STALE_AFTER = Duration.ofMinutes(5);
+
+  private static final Logger log = LoggerFactory.getLogger(MailDispatcher.class);
 
   private final JdbcClient jdbc;
   private final JavaMailSender mail;
@@ -108,15 +112,18 @@ public class MailDispatcher {
       message.setText(job.body());
       mail.send(message);
       // LOCAL_CAPTURE 模式下邮件只到达本机测试邮箱，因此记录为 CAPTURED，而不是 SENT。
+      String status = "LOCAL_CAPTURE".equals(settings.mode()) ? "CAPTURED" : "SENT";
       jdbc.sql(
               """
               UPDATE mail_outbox
               SET status = :status, sent_at = CURRENT_TIMESTAMP, last_error = NULL, locked_at = NULL
               WHERE id = :id
               """)
-          .param("status", "LOCAL_CAPTURE".equals(settings.mode()) ? "CAPTURED" : "SENT")
+          .param("status", status)
           .param("id", job.id())
           .update();
+      // 日志里只记录任务编号，不记录收件人邮箱。
+      log.info("发货邮件 {} 已发出，状态 {}", job.id(), status);
     } catch (Exception error) {
       // 失败后按 30 秒、60 秒、120 秒……逐次加长等待时间再重试。
       jdbc.sql(
@@ -129,6 +136,7 @@ public class MailDispatcher {
           .param("next", LocalDateTime.now().plusSeconds(30L << Math.min(job.attempts(), 5)))
           .param("id", job.id())
           .update();
+      log.warn("发货邮件 {} 第 {} 次发送失败，已安排重试：{}", job.id(), job.attempts() + 1, error.toString());
     }
   }
 }

@@ -14,6 +14,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -29,6 +31,8 @@ import org.springframework.web.server.ResponseStatusException;
 public class OrderService {
   /** 待付款订单保留库存的时长；超时后由 {@link OrderMaintenance} 取消并释放库存。 */
   static final Duration PAYMENT_WINDOW = Duration.ofMinutes(30);
+
+  private static final Logger log = LoggerFactory.getLogger(OrderService.class);
 
   private static final String COLUMNS =
       """
@@ -80,6 +84,13 @@ public class OrderService {
       int quantity) {
     OrderView.Item item() {
       return new OrderView.Item(productId, productName, imageUrl, unitPrice, quantity);
+    }
+  }
+
+  /** 与 payment_record 表对应的读取模型；每个订单最多有一条付款记录。 */
+  record PaymentRow(long orderId, String referenceNumber, BigDecimal amount, String method) {
+    OrderView.Payment payment() {
+      return new OrderView.Payment(referenceNumber, amount, method);
     }
   }
 
@@ -159,7 +170,9 @@ public class OrderService {
     }
     // 5) 清空购物袋，与本事务一起提交。
     jdbc.sql("DELETE FROM cart_item WHERE user_id = :user").param("user", userId).update();
-    return get(userId, id, false);
+    OrderView created = get(userId, id, false);
+    log.info("新订单 {} 已创建：用户 {}，{} 种商品，应付 {} 元", number, userId, lines.size(), total);
+    return created;
   }
 
   public OrderPage list(long userId, boolean admin, String status, int page, int size) {
@@ -208,7 +221,7 @@ public class OrderService {
   /** 查询单个订单。顾客只能查到自己的订单，查不到时按“不存在”处理，不泄露订单是否存在。 */
   public OrderView get(long userId, long id, boolean admin) {
     OrderRow row = row(userId, id, admin, false);
-    return view(row, itemsOf(List.of(id)).getOrDefault(id, List.of()));
+    return view(row, itemsOf(List.of(id)), paymentsOf(List.of(id)));
   }
 
   @Transactional
@@ -230,6 +243,7 @@ public class OrderService {
     jdbc.sql("UPDATE shop_order SET status = 'PAID', paid_at = CURRENT_TIMESTAMP WHERE id = :id")
         .param("id", id)
         .update();
+    log.info("订单 {} 已完成演示付款：{} 元", order.orderNumber(), order.totalAmount());
     return get(userId, id, false);
   }
 
@@ -246,6 +260,7 @@ public class OrderService {
           .update();
     }
     jdbc.sql("UPDATE shop_order SET status = 'CANCELLED' WHERE id = :id").param("id", id).update();
+    log.info("订单 {} 已取消，占用的库存已恢复", order.orderNumber());
     return get(userId, id, false);
   }
 
@@ -260,6 +275,7 @@ public class OrderService {
                 + " WHERE id = :id")
         .param("id", id)
         .update();
+    log.info("订单 {} 已确认收货", order.orderNumber());
     return get(userId, id, false);
   }
 
@@ -289,6 +305,7 @@ public class OrderService {
         .param("subject", "拾光小铺发货确认 · " + order.orderNumber())
         .param("body", shipmentMessage(order, tracking))
         .update();
+    log.info("订单 {} 已发货，物流单号 {}，发货邮件已写入发件箱", order.orderNumber(), tracking);
     return get(0, id, true);
   }
 
@@ -299,6 +316,7 @@ public class OrderService {
     if (order.status() == OrderStatus.PENDING_PAYMENT
         && order.createdAt().isBefore(LocalDateTime.now().minus(PAYMENT_WINDOW))) {
       cancel(order.userId(), id);
+      log.info("订单 {} 超过 {} 分钟未付款，已自动取消", order.orderNumber(), PAYMENT_WINDOW.toMinutes());
     }
   }
 
@@ -344,10 +362,12 @@ public class OrderService {
   }
 
   private OrderView view(OrderRow row) {
-    return view(row, itemsOf(List.of(row.id())).getOrDefault(row.id(), List.of()));
+    return view(row, itemsOf(List.of(row.id())), paymentsOf(List.of(row.id())));
   }
 
-  private OrderView view(OrderRow row, List<OrderView.Item> items) {
+  /** 组装视图；items 与 payments 是已经批量读取好的商品快照和付款记录，按订单编号取用。 */
+  private OrderView view(
+      OrderRow row, Map<Long, List<OrderView.Item>> items, Map<Long, OrderView.Payment> payments) {
     return new OrderView(
         row.id(),
         row.orderNumber(),
@@ -362,14 +382,17 @@ public class OrderService {
         row.paidAt(),
         row.shippedAt(),
         row.sample(),
-        items);
+        payments.get(row.id()),
+        items.getOrDefault(row.id(), List.of()));
   }
 
-  /** 把一页订单转换成视图：商品快照一次性批量读取。 */
+  /** 把一页订单转换成视图：商品快照和付款记录各用一次查询批量读取。 */
   private List<OrderView> views(List<OrderRow> rows) {
     if (rows.isEmpty()) return List.of();
-    Map<Long, List<OrderView.Item>> items = itemsOf(rows.stream().map(OrderRow::id).toList());
-    return rows.stream().map(row -> view(row, items.getOrDefault(row.id(), List.of()))).toList();
+    List<Long> ids = rows.stream().map(OrderRow::id).toList();
+    Map<Long, List<OrderView.Item>> items = itemsOf(ids);
+    Map<Long, OrderView.Payment> payments = paymentsOf(ids);
+    return rows.stream().map(row -> view(row, items, payments)).toList();
   }
 
   /** 一次查询取回若干订单的全部商品快照，避免列表页对每个订单再查一次（N+1 查询）。 */
@@ -389,6 +412,24 @@ public class OrderService {
       items.computeIfAbsent(row.orderId(), ignored -> new ArrayList<>()).add(row.item());
     }
     return items;
+  }
+
+  /** 一次查询取回若干订单的付款记录；没有付款记录的订单不会出现在结果中。 */
+  private Map<Long, OrderView.Payment> paymentsOf(List<Long> orderIds) {
+    Map<Long, OrderView.Payment> payments = new HashMap<>();
+    for (PaymentRow row :
+        jdbc.sql(
+                """
+                SELECT order_id, reference_number, amount, method
+                FROM payment_record
+                WHERE order_id IN (:orders)
+                """)
+            .param("orders", orderIds)
+            .query(PaymentRow.class)
+            .list()) {
+      payments.put(row.orderId(), row.payment());
+    }
+    return payments;
   }
 
   private ResponseStatusException fail(HttpStatus status, String message) {

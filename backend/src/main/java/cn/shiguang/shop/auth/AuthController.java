@@ -10,6 +10,8 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -45,6 +47,8 @@ public class AuthController {
    */
   private static final String DUMMY_HASH =
       "$2a$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW";
+
+  private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
   private final UserRepository users;
   private final PasswordEncoder passwords;
@@ -104,6 +108,7 @@ public class AuthController {
     }
     UserRepository.Credential user = users.credential(body.username());
     signIn(user, request, response);
+    log.info("新用户注册并登录：{}（用户编号 {}）", user.username(), user.id());
     return users.find(user.id());
   }
 
@@ -119,9 +124,12 @@ public class AuthController {
     String hash = user == null ? DUMMY_HASH : user.passwordHash();
     boolean valid = passwords.matches(body.password(), hash);
     if (user == null || !valid) {
+      // 具体原因只写入服务端日志；返回给浏览器的原因不区分两种情况。
+      log.warn("登录失败：{}，{}", body.username(), user == null ? "账号不存在" : "密码错误");
       throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "用户名或密码错误");
     }
     signIn(user, request, response);
+    log.info("用户登录成功：{}（用户编号 {}）", user.username(), user.id());
     return users.find(user.id());
   }
 

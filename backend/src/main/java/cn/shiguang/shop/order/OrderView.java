@@ -10,6 +10,7 @@ import java.util.List;
  *
  * @param status 订单状态，序列化为状态名（如 PAID），前端据此显示中文说明
  * @param sample 是否为预置的演示订单
+ * @param payment 付款记录；未付款时为 null
  * @param items 商品快照：保存下单时的名称、图片与单价，之后修改商品不影响历史订单
  */
 public record OrderView(
@@ -26,7 +27,17 @@ public record OrderView(
     LocalDateTime paidAt,
     LocalDateTime shippedAt,
     boolean sample,
+    Payment payment,
     List<Item> items) {
+  /** 商品快照中的一行。 */
   public record Item(
       long productId, String productName, String imageUrl, BigDecimal unitPrice, int quantity) {}
+
+  /**
+   * 付款记录。
+   *
+   * @param referenceNumber 付款流水号，供顾客与店长核对
+   * @param method 付款方式：DEMO（顾客在本店完成的演示付款）或 FIXTURE（预置演示数据）
+   */
+  public record Payment(String referenceNumber, BigDecimal amount, String method) {}
 }

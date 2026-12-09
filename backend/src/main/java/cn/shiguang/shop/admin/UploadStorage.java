@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import javax.imageio.ImageIO;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -36,6 +38,8 @@ public class UploadStorage implements WebMvcConfigurer {
   private static final long MAX_PIXELS = 20_000_000L;
 
   /** 上传后可以通过 /uploads/... 访问。 */
+  private static final Logger log = LoggerFactory.getLogger(UploadStorage.class);
+
   private final Path directory;
 
   public UploadStorage(ShopProperties properties) throws IOException {
@@ -98,7 +102,9 @@ public class UploadStorage implements WebMvcConfigurer {
     }
   }
 
-  private ResponseStatusException invalid(String message) {
-    return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+  private ResponseStatusException invalid(String reason) {
+    // 被拒绝的上传写入日志，便于排查问题，也可作为安全审计的依据。
+    log.warn("图片上传被拒绝：{}", reason);
+    return new ResponseStatusException(HttpStatus.BAD_REQUEST, reason);
   }
 }

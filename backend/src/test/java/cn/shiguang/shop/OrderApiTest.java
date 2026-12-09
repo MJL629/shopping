@@ -4,6 +4,8 @@ package cn.shiguang.shop;
 import static cn.shiguang.shop.ShopTestSupport.customer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -135,7 +137,9 @@ class OrderApiTest {
         .andExpect(jsonPath("$.status").value("PENDING_PAYMENT"))
         .andExpect(jsonPath("$.totalAmount").value(56.00))
         .andExpect(jsonPath("$.items[0].unitPrice").value(28.00))
-        .andExpect(jsonPath("$.items[0].quantity").value(2));
+        .andExpect(jsonPath("$.items[0].quantity").value(2))
+        // 尚未付款的订单没有付款记录。
+        .andExpect(jsonPath("$.payment").value(nullValue()));
     assertThat(stockOfNotebook()).isEqualTo(78);
     // 下单成功后购物袋被清空。
     mvc.perform(get("/api/cart").with(authentication(customer(user))))
@@ -186,7 +190,11 @@ class OrderApiTest {
     action(order, "pay")
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.status").value("PAID"))
-        .andExpect(jsonPath("$.paidAt").isNotEmpty());
+        .andExpect(jsonPath("$.paidAt").isNotEmpty())
+        // 付款记录随订单一起返回，顾客可以核对付款方式、金额与流水号。
+        .andExpect(jsonPath("$.payment.method").value("DEMO"))
+        .andExpect(jsonPath("$.payment.amount").value(28.00))
+        .andExpect(jsonPath("$.payment.referenceNumber").value(startsWith("DEMO-")));
     // 重复付款返回同一状态，且只有一条付款记录。
     action(order, "pay").andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PAID"));
     assertThat(
@@ -213,7 +221,8 @@ class OrderApiTest {
     mvc.perform(get("/api/orders").with(authentication(customer(user))).param("status", "PAID"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.total").value(1))
-        .andExpect(jsonPath("$.items[0].id").value(paid));
+        .andExpect(jsonPath("$.items[0].id").value(paid))
+        .andExpect(jsonPath("$.items[0].payment.method").value("DEMO"));
     mvc.perform(get("/api/orders").with(authentication(customer(user))).param("size", "2"))
         .andExpect(jsonPath("$.total").value(3))
         .andExpect(jsonPath("$.items", hasSize(2)));

@@ -6,6 +6,8 @@ import static org.springframework.http.HttpStatus.NOT_FOUND;
 
 import java.util.List;
 import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -18,6 +20,8 @@ public class ProductService {
   /** 通过后台上传接口生成的文件名：UUID 加扩展名。 */
   private static final Pattern UPLOADED_IMAGE =
       Pattern.compile("/uploads/[a-f0-9-]{36}\\.(png|jpg)");
+
+  private static final Logger log = LoggerFactory.getLogger(ProductService.class);
 
   private final ProductRepository products;
 
@@ -45,13 +49,16 @@ public class ProductService {
   /** 新增商品，返回新商品的编号。 */
   public long create(ProductRequest product) {
     checkImage(product.imageUrl());
-    return products.insert(product);
+    long id = products.insert(product);
+    log.info("新增商品 {}：{}", id, product.name());
+    return id;
   }
 
   /** 修改商品资料。 */
   public void update(long id, ProductRequest product) {
     checkImage(product.imageUrl());
     if (products.update(id, product) == 0) throw missing();
+    log.info("修改商品 {}：{}", id, product.name());
   }
 
   /** 下架商品。不直接删除记录：历史订单引用的商品编号和快照必须保留，之后也可以重新上架。 */
@@ -66,6 +73,7 @@ public class ProductService {
 
   private void changeShelf(long id, boolean active) {
     if (products.setActive(id, active) == 0) throw missing();
+    log.info("商品 {} {}", id, active ? "重新上架" : "下架");
   }
 
   /** 商品图片只能来自本站：内置图片或上传生成的文件，不允许引用任意外部地址。 */
