@@ -19,7 +19,9 @@ public class AdminOrderController {
   }
 
   /** 发货时填写的物流单号。 */
-  public record Shipping(@NotBlank @Size(max = 100) String trackingNumber) {}
+  public record Shipping(
+      @NotBlank(message = "请填写物流单号") @Size(max = 100, message = "物流单号不能超过100个字")
+          String trackingNumber) {}
 
   /** 订单列表：可按状态过滤、按订单号关键字检索并分页。 */
   @GetMapping

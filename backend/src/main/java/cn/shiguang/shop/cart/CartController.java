@@ -26,10 +26,15 @@ public class CartController {
   }
 
   /** 加入购物袋时提交的内容。 */
-  public record Add(@Min(1) long productId, @Min(1) @Max(99) int quantity) {}
+  public record Add(
+      @Min(value = 1, message = "商品编号不正确") long productId,
+      @Min(value = 1, message = "商品数量至少为1件") @Max(value = 99, message = "每种商品最多购买99件")
+          int quantity) {}
 
   /** 修改数量时提交的内容；没有单独的“移除”请求体，数量始终是 1 到 99。 */
-  public record Quantity(@Min(1) @Max(99) int quantity) {}
+  public record Quantity(
+      @Min(value = 1, message = "商品数量至少为1件") @Max(value = 99, message = "每种商品最多购买99件")
+          int quantity) {}
 
   @GetMapping
   public CartService.CartView get(@AuthenticationPrincipal ShopPrincipal user) {

@@ -17,12 +17,19 @@ public class OrderController {
     this.orders = orders;
   }
 
-  /** 下单时填写的收件资料。 */
+  /** 下单时填写的收件资料。约束注解上的中文说明会汇总到出错响应的 detail 中，直接展示给用户。 */
   public record Checkout(
-      @NotBlank @Size(max = 50) String recipientName,
-      @NotBlank @Email @Size(max = 254) String recipientEmail,
-      @NotBlank @Pattern(regexp = "[0-9+() -]{6,30}") String recipientPhone,
-      @NotBlank @Size(min = 5, max = 300) String shippingAddress) {}
+      @NotBlank(message = "请填写收件人姓名") @Size(max = 50, message = "收件人姓名不能超过50个字")
+          String recipientName,
+      @NotBlank(message = "请填写收件邮箱")
+          @Email(message = "收件邮箱格式不正确")
+          @Size(max = 254, message = "收件邮箱过长")
+          String recipientEmail,
+      @NotBlank(message = "请填写联系电话")
+          @Pattern(regexp = "[0-9+() -]{6,30}", message = "联系电话应为6到30位数字，可含空格与+ ( ) -")
+          String recipientPhone,
+      @NotBlank(message = "请填写收货地址") @Size(min = 5, max = 300, message = "收货地址应为5到300个字")
+          String shippingAddress) {}
 
   /** 我的订单：可按状态过滤并分页。 */
   @GetMapping

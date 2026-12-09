@@ -62,13 +62,18 @@ public class AuthController {
 
   /** 注册时提交的资料。角色由服务端固定为顾客，不接受客户端指定。 */
   public record Register(
-      @Pattern(regexp = "[A-Za-z0-9_]{3,32}") @NotBlank String username,
-      @NotBlank @Size(max = 50) String displayName,
-      @NotBlank @Email @Size(max = 254) String email,
-      @NotBlank @Size(min = 8, max = 72) String password) {}
+      @NotBlank(message = "请填写用户名")
+          @Pattern(regexp = "[A-Za-z0-9_]{3,32}", message = "用户名须为3到32位字母、数字或下划线")
+          String username,
+      @NotBlank(message = "请填写昵称") @Size(max = 50, message = "昵称不能超过50个字") String displayName,
+      @NotBlank(message = "请填写邮箱") @Email(message = "邮箱格式不正确") @Size(max = 254, message = "邮箱过长")
+          String email,
+      @NotBlank(message = "请填写密码") @Size(min = 8, max = 72, message = "密码长度须为8到72位")
+          String password) {}
 
   public record Login(
-      @NotBlank @Size(max = 32) String username, @NotBlank @Size(max = 72) String password) {}
+      @NotBlank(message = "请填写用户名") @Size(max = 32, message = "用户名过长") String username,
+      @NotBlank(message = "请填写密码") @Size(max = 72, message = "密码过长") String password) {}
 
   @GetMapping("/session")
   public SessionView session(Authentication authentication, CsrfToken csrf) {
