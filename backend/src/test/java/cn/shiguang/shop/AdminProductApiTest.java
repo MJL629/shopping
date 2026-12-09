@@ -109,9 +109,14 @@ class AdminProductApiTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.price").value(19.90))
         .andExpect(jsonPath("$.stock").value(7));
+    // 后台列表的字段名是固定的驼峰写法，不随所用数据库变化。
     mvc.perform(get("/api/admin/products").with(authentication(admin())).param("keyword", marker))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.total").value(1));
+        .andExpect(jsonPath("$.total").value(1))
+        .andExpect(jsonPath("$.page").value(1))
+        .andExpect(jsonPath("$.items[0].id").value(id))
+        .andExpect(jsonPath("$.items[0].imageUrl").value("/images/notebook.svg"))
+        .andExpect(jsonPath("$.items[0].active").value(true));
     // 修改价格与库存后前台同步变化。
     Map<String, Object> edited = product("测试商品" + marker);
     edited.put("price", new BigDecimal("25.00"));
@@ -162,7 +167,9 @@ class AdminProductApiTest {
     // 后台仍能查到这条记录，只是标记为已下架。
     mvc.perform(get("/api/admin/products").with(authentication(admin())).param("keyword", marker))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.total").value(1));
+        .andExpect(jsonPath("$.total").value(1))
+        .andExpect(jsonPath("$.items[0].id").value(id))
+        .andExpect(jsonPath("$.items[0].active").value(false));
     assertThat(
             jdbc.sql("SELECT active FROM product WHERE id=:id")
                 .param("id", id)

@@ -191,7 +191,7 @@ function edit(product) {
         category: product.category,
         price: product.price,
         stock: product.stock,
-        imageUrl: product.image_url,
+        imageUrl: product.imageUrl,
         tagline: product.tagline,
         description: product.description,
         active: !!product.active,
@@ -408,12 +408,12 @@ onMounted(load);
         </div>
         <div
           v-for="(item, index) in stats.topProducts"
-          :key="item.product_id"
+          :key="item.productId"
           class="top-product"
         >
           <span class="rank">{{ String(index + 1).padStart(2, "0") }}</span>
           <div>
-            <strong>{{ item.product_name }}</strong><small
+            <strong>{{ item.productName }}</strong><small
               >{{ item.units }} 件</small
             >
           </div>
@@ -466,7 +466,7 @@ onMounted(load);
             <td>
               <div class="table-product">
                 <img
-                  :src="product.image_url"
+                  :src="product.imageUrl"
                   :alt="product.name"
                   @error="
                     (event) => (event.target.src = '/images/book-fallback.svg')
@@ -623,7 +623,7 @@ onMounted(load);
           <tr v-for="mail in mails" :key="mail.id">
             <td>
               <strong>{{ mail.subject }}</strong><small class="block muted">{{
-                mail.order_number
+                mail.orderNumber
               }}</small>
             </td>
             <td>{{ mail.recipient }}</td>
@@ -636,11 +636,11 @@ onMounted(load);
                   SENDING: "发送中",
                   FAILED: "发送失败",
                 }[mail.status]
-              }}</span><small v-if="mail.last_error" class="block danger">{{
-                mail.last_error
+              }}</span><small v-if="mail.lastError" class="block danger">{{
+                mail.lastError
               }}</small>
             </td>
-            <td>{{ time(mail.sent_at || mail.created_at) }}</td>
+            <td>{{ time(mail.sentAt || mail.createdAt) }}</td>
             <td>
               <div class="button-row">
                 <button class="text-button" @click="readMail(mail)">查看</button
