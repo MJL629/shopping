@@ -1,0 +1,8 @@
+<!-- AI 辅助设计（ZCode）。站点图标：拾光小铺的“拾光”意象——地平线上升起的一轮暖光。 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="8" fill="#2b5140"/>
+  <circle cx="16" cy="19" r="7.5" fill="#ddd1a2"/>
+  <rect x="4" y="19" width="24" height="10" fill="#2b5140"/>
+  <path d="M5 19h22" stroke="#faf8f2" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="23.5" cy="9" r="1.8" fill="#faf8f2"/>
+</svg>

@@ -1,4 +1,8 @@
-/* AI-assisted styling with Codex, based on the approved original product concept. */
+/* AI 辅助实现（Codex、ZCode）。第一层：设计变量、基础排版、通用组件（按钮、表单、对话框、分页等）与响应式规则。 */
+
+/* 样式按加载顺序分三层，加载顺序就是层叠顺序：后面的文件覆盖前面文件中的同名规则。
+   三层依次为基础样式、各页面布局、浏览器验收后的调整（3-review.css）。
+   调整层里仍有少量同名选择器是对前两层的覆盖，修改样式时请从后往前查找生效的规则。 */
 :root {
   font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
   color: #2a4437;
