@@ -1,16 +1,22 @@
-// AI-assisted regression tests for merchant JSON, upload safety, report scopes and admin
-// operations.
+// AI 辅助测试（Codex、ZCode）。后台工具的回归测试：报表的日期范围、图片上传安全、订单检索与商品重新上架。
 package cn.shiguang.shop;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.UUID;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
@@ -39,33 +45,39 @@ class AdminToolsTest {
   @Autowired JdbcClient jdbc;
   @Autowired ObjectMapper json;
 
+  /** 创建一位顾客，返回用户 id。 */
   long createUser() {
     String name = "report_" + UUID.randomUUID().toString().substring(0, 12);
     jdbc.sql(
-            "INSERT INTO app_user(username,display_name,email,password_hash) VALUES"
-                + " (:name,'Report',:email,'test-only')")
+            """
+            INSERT INTO app_user (username, display_name, email, password_hash)
+            VALUES (:name, 'Report', :email, 'test-only')
+            """)
         .param("name", name)
         .param("email", name + "@example.test")
         .update();
-    return jdbc.sql("SELECT id FROM app_user WHERE username=:name")
+    return jdbc.sql("SELECT id FROM app_user WHERE username = :name")
         .param("name", name)
         .query(Long.class)
         .single();
   }
 
+  /** 直接写入一笔已付款的订单：下单日期为 created 当天的 12:00，付款时间固定为 2026-11-08 13:00。 */
   void order(long user, String number, int amount, boolean sample, String created) {
     jdbc.sql(
-            "INSERT INTO"
-                + " shop_order(order_number,user_id,request_key,status,total_amount,recipient_name,recipient_email,recipient_phone,shipping_address,created_at,paid_at,sample)"
-                + " VALUES"
-                + " (:number,:user,:key,'PAID',:amount,'Test','test@example.test','13800000000','Fictional"
-                + " campus',:created,:paid,:sample)")
+            """
+            INSERT INTO shop_order (order_number, user_id, request_key, status, total_amount,
+                                    recipient_name, recipient_email, recipient_phone,
+                                    shipping_address, created_at, paid_at, sample)
+            VALUES (:number, :user, :key, 'PAID', :amount, 'Test', 'test@example.test',
+                    '13800000000', 'Fictional campus', :created, :paid, :sample)
+            """)
         .param("number", number)
         .param("user", user)
         .param("key", UUID.randomUUID().toString())
         .param("amount", amount)
-        .param("created", java.time.LocalDateTime.parse(created + "T12:00:00"))
-        .param("paid", java.time.LocalDateTime.parse("2026-11-08T13:00:00"))
+        .param("created", LocalDateTime.parse(created + "T12:00:00"))
+        .param("paid", LocalDateTime.parse("2026-11-08T13:00:00"))
         .param("sample", sample)
         .update();
   }
@@ -165,8 +177,11 @@ class AdminToolsTest {
   void merchantMetadataIsValidJsonAndHasTraceableOriginalPricing() throws Exception {
     var rows =
         jdbc.sql(
-                "SELECT gallery_json,specifications_json,source_price,source_url FROM product WHERE"
-                    + " source_type='MERCHANT_CATALOG'")
+                """
+                SELECT gallery_json, specifications_json, source_price, source_url
+                FROM product
+                WHERE source_type = 'MERCHANT_CATALOG'
+                """)
             .query()
             .listOfRows();
     assertThat(rows).hasSize(100);
@@ -176,7 +191,7 @@ class AdminToolsTest {
       assertThat(json.readTree(row.get("specifications_json").toString()).size())
           .isGreaterThanOrEqualTo(4);
       assertThat(row.get("source_url").toString()).startsWith("https://www.muji.us/products/");
-      assertThat(new java.math.BigDecimal(row.get("source_price").toString())).isPositive();
+      assertThat(new BigDecimal(row.get("source_price").toString())).isPositive();
     }
   }
 

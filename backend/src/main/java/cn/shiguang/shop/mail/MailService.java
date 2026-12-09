@@ -29,8 +29,9 @@ public class MailService {
             FROM mail_outbox m
             JOIN shop_order o ON o.id = m.order_id
             ORDER BY m.id DESC
-            LIMIT 100
+            LIMIT :limit
             """)
+        .param("limit", LIST_LIMIT)
         .query(MailView.class)
         .list();
   }
