@@ -8,27 +8,34 @@ LOCAL = ROOT / ".local"
 
 
 def find_java():
-    """优先使用 setup-local.py 下载的便携 JDK，其次是系统 PATH 中的 java。"""
+    """优先使用 setup-local.py 下载的便携 JDK，其次是系统 PATH 中的 java；都没有时返回 None。"""
     bundled = next((LOCAL / "jdk").glob("*/bin/java.exe"), None)
     if bundled:
         return bundled
     on_path = shutil.which("java")
-    if not on_path:
-        raise RuntimeError(
-            "未找到 Java。请先运行 python scripts/setup-local.py 下载便携 JDK，"
-            "或安装 JDK 21 并加入 PATH。"
-        )
-    return Path(on_path)
+    return Path(on_path) if on_path else None
+
+
+def find_bundled(pattern):
+    """在 .local 下查找工具的可执行文件；没有安装时返回 None，由用到它的命令给出说明。"""
+    return next(LOCAL.glob(pattern), None)
 
 
 def tools():
+    # 只查找、不报错：stop 等命令并不需要全部工具，缺少工具时由具体命令提示。
     return {
         "java": find_java(),
-        "maven": next((LOCAL / "maven").glob("*/bin/mvn.cmd")),
-        "mysqld": next((LOCAL / "mysql").glob("*/bin/mysqld.exe")),
-        "mysql": next((LOCAL / "mysql").glob("*/bin/mysql.exe")),
-        "node": Path(shutil.which("node")),
+        "maven": find_bundled("maven/*/bin/mvn.cmd"),
+        "mysqld": find_bundled("mysql/*/bin/mysqld.exe"),
+        "mysql": find_bundled("mysql/*/bin/mysql.exe"),
+        "node": shutil.which("node"),
     }
+
+
+def require(t, key, label, hint):
+    """工具不存在时给出中文说明；key 是 tools() 中的键，label 是显示给用户的名称。"""
+    if not t.get(key):
+        raise RuntimeError(f"未找到{label}。{hint}")
 
 
 def settings():
@@ -97,6 +104,13 @@ def port_open(port):
 
 
 def database(t, config):
+    require(
+        t,
+        "mysqld",
+        "MySQL",
+        "请先运行 python scripts/setup-local.py 下载便携 MySQL，"
+        "或改用 compose.yaml 部署。",
+    )
     client_config = LOCAL / "mysql-client.cnf"
     client_config.write_text(
         "[client]\nuser=root\npassword="
@@ -180,7 +194,16 @@ def database(t, config):
 
 
 def build(t, config):
-    pnpm = t["node"].parent.parent / "node_modules/pnpm/bin/pnpm.cjs"
+    require(
+        t, "maven", "Maven", "请先运行 python scripts/setup-local.py 下载便携 Maven。"
+    )
+    require(
+        t,
+        "node",
+        "Node.js",
+        "请安装 Node.js 24 并加入 PATH，或使用 frontend/package.json 中的脚本。",
+    )
+    pnpm = Path(t["node"]).parent.parent / "node_modules/pnpm/bin/pnpm.cjs"
     if not pnpm.exists():
         pnpm = LOCAL / "pnpm/package/bin/pnpm.cjs"
     if not pnpm.exists():
@@ -208,6 +231,13 @@ def build(t, config):
 
 
 def start(t, config):
+    require(
+        t,
+        "java",
+        "Java",
+        "请先运行 python scripts/setup-local.py 下载便携 JDK，"
+        "或安装 JDK 21 并加入 PATH。",
+    )
     database(t, config)
     if not port_open(11025):
         spawn(
