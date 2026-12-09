@@ -75,8 +75,7 @@ public class SecurityConfiguration {
                 headers.contentSecurityPolicy(
                     csp ->
                         csp.policyDirectives(
-                            "default-src 'self'; img-src 'self' data:"
-                                + " https://covers.openlibrary.org; style-src 'self'"
+                            "default-src 'self'; img-src 'self' data:; style-src 'self'"
                                 + " 'unsafe-inline'; script-src 'self'; connect-src 'self';"
                                 + " object-src 'none'; frame-ancestors 'none'")))
         .build();

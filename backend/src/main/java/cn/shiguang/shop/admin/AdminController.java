@@ -117,9 +117,9 @@ public class AdminController {
   }
 
   private void checkImage(String image) {
+    // 商品图片只能来自本站：随应用保存的 /images 或后台上传生成的 /uploads。
     if (!image.matches("/images/[A-Za-z0-9_./-]+")
-        && !image.matches("/uploads/[a-f0-9-]{36}\\.(png|jpg)")
-        && !image.matches("https://covers\\.openlibrary\\.org/b/id/[0-9]+-[SML]\\.jpg"))
+        && !image.matches("/uploads/[a-f0-9-]{36}\\.(png|jpg)"))
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请上传图片，或选择本站已有商品图片");
     if (image.contains("..")) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "图片路径无效");
   }

@@ -133,7 +133,7 @@ def main():
                         + ", ".join(b["author_name"])
                         + "。首次出版年份："
                         + str(b.get("first_publish_year", "未知"))
-                        + "。封面按来源服务建议直接引用；本站价格、库存为课程演示数据，不对应实际销售版本。",
+                        + "。封面为本站原创书目示意设计，非出版社实物封面；本站价格、库存为课程演示数据，不对应实际销售版本。",
                         "brand": ", ".join(b["author_name"])[:100],
                         "sourceType": "OPEN_LIBRARY",
                         "sourceUrl": "https://openlibrary.org" + b["key"],
