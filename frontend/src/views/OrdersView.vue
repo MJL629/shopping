@@ -1,8 +1,13 @@
-<!-- AI-assisted order history with Codex. -->
+<!-- AI 辅助实现（Codex、ZCode）。顾客的订单列表：筛选、演示付款、取消与确认收货。 -->
 <script setup>
 import { ref, onMounted, computed } from "vue";
 import { request } from "../lib/api";
+import { pageCount } from "../lib/pagination";
 import { statuses, money, time, notify } from "../lib/shop";
+import PaginationBar from "../components/PaginationBar.vue";
+import PaymentRecord from "../components/PaymentRecord.vue";
+import ProductImage from "../components/ProductImage.vue";
+const SIZE = 8;
 const orders = ref([]),
   total = ref(0),
   page = ref(1),
@@ -12,7 +17,7 @@ const orders = ref([]),
   error = ref(""),
   payment = ref(null),
   confirmDialog = ref(null);
-const pages = computed(() => Math.max(1, Math.ceil(total.value / 8)));
+const pages = computed(() => pageCount(total.value, SIZE));
 async function load() {
   loading.value = true;
   error.value = "";
@@ -22,7 +27,7 @@ async function load() {
         new URLSearchParams({
           status: status.value,
           page: page.value,
-          size: 8,
+          size: SIZE,
         }),
     );
     orders.value = data.items;
@@ -36,6 +41,10 @@ async function load() {
 function filter(value) {
   status.value = value;
   page.value = 1;
+  load();
+}
+function changePage(value) {
+  page.value = value;
   load();
 }
 async function action(order, name) {
@@ -112,11 +121,7 @@ onMounted(load);
           :key="item.productId"
           class="order-product"
         >
-          <img
-            :src="item.imageUrl"
-            :alt="item.productName"
-            @error="(event) => (event.target.src = '/images/book-fallback.svg')"
-          />
+          <ProductImage :src="item.imageUrl" :alt="item.productName" />
           <div>
             <h3>{{ item.productName }}</h3>
             <span class="muted"
@@ -136,6 +141,7 @@ onMounted(load);
           <span class="muted">演示物流</span>{{ order.trackingNumber }} ·
           发货通知将发送至订单邮箱
         </p>
+        <PaymentRecord :payment="order.payment" />
       </div>
       <div class="order-bottom">
         <span
@@ -168,26 +174,12 @@ onMounted(load);
       </div>
     </article>
   </section>
-  <div v-if="pages > 1" class="pagination">
-    <button
-      :disabled="page <= 1"
-      @click="
-        page--;
-        load();
-      "
-    >
-      上一页</button
-    ><span>{{ page }} / {{ pages }}</span
-    ><button
-      :disabled="page >= pages"
-      @click="
-        page++;
-        load();
-      "
-    >
-      下一页
-    </button>
-  </div>
+  <PaginationBar
+    v-if="pages > 1"
+    :page="page"
+    :pages="pages"
+    @change="changePage"
+  />
   <dialog
     ref="confirmDialog"
     class="confirm-dialog"

@@ -1,15 +1,15 @@
-<!-- AI-assisted implementation with Codex. Product content is loaded from Spring Boot/MySQL. -->
+<!-- AI 辅助实现（Codex、ZCode）。商城首页：商品列表的搜索、分类、排序与分页；商品资料来自 Spring Boot / MySQL。 -->
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from "vue";
-import { addToCart, shop } from "./lib/shop";
-import { parseCatalogState, catalogHash } from "./lib/catalog-state";
+import { addToCart, shop } from "../lib/shop";
+import { pageCount } from "../lib/pagination";
+import { parseCatalogState, catalogHash } from "../lib/catalog-state";
+import PaginationBar from "../components/PaginationBar.vue";
+import ProductDialog from "../components/ProductDialog.vue";
+import ProductImage from "../components/ProductImage.vue";
 const initialState = window.location.hash.includes("?")
   ? parseCatalogState(window.location.hash)
   : shop.catalogState;
-async function addSelected() {
-  dialog.value.close();
-  await addToCart(selected.value.id);
-}
 const items = ref([]),
   categories = ref([]),
   total = ref(0),
@@ -19,34 +19,16 @@ const keyword = ref(initialState.keyword),
   category = ref(initialState.category),
   loading = ref(false),
   error = ref("");
+// 当前查看详情的商品；为 null 时详情对话框没有内容。
 const selected = ref(null),
-  currentImage = ref(""),
   dialog = ref(null),
   detailError = ref("");
-const size = 9,
-  pages = computed(() => Math.max(1, Math.ceil(total.value / size)));
+const SIZE = 9,
+  pages = computed(() => pageCount(total.value, SIZE));
+// 商品页的价格不显示千位分隔符，例如 1234.50。
+const money = (value) => Number(value).toFixed(2);
 let listRequest, detailRequest;
-function parseList(value) {
-  try {
-    const parsed = JSON.parse(value || "[]");
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-const gallery = computed(() =>
-  selected.value
-    ? [
-        ...new Set([
-          selected.value.imageUrl,
-          ...parseList(selected.value.galleryJson),
-        ]),
-      ]
-    : [],
-);
-const specifications = computed(() =>
-  parseList(selected.value?.specificationsJson),
-);
+/** 读取公开接口：不需要登录，失败时给出可以直接显示的说明。 */
 async function readJson(url, signal) {
   const response = await fetch(url, { signal });
   if (!response.ok)
@@ -57,6 +39,7 @@ async function readJson(url, signal) {
     );
   return response.json();
 }
+/** 把当前的搜索、分类、排序、页码和滚动位置写进地址栏，返回时可以回到原处。 */
 function remember() {
   shop.catalogState = {
     keyword: keyword.value,
@@ -80,7 +63,7 @@ async function loadProducts(scrollToList = false) {
       category: category.value,
       sort: sort.value,
       page: page.value,
-      size,
+      size: SIZE,
     });
     const data = await readJson("/api/products?" + query, request.signal);
     items.value = data.items;
@@ -125,12 +108,14 @@ async function showProduct(id) {
   detailError.value = "";
   try {
     selected.value = await readJson("/api/products/" + id, request.signal);
-    currentImage.value = selected.value.imageUrl;
-    await nextTick();
-    if (!dialog.value.open) dialog.value.showModal();
+    await dialog.value.open();
   } catch (e) {
     if (e.name !== "AbortError") detailError.value = e.message;
   }
+}
+async function addSelected() {
+  dialog.value.close();
+  await addToCart(selected.value.id);
 }
 onMounted(async () => {
   const restoreY = initialState.scrollY || 0;
@@ -140,7 +125,7 @@ onMounted(async () => {
   try {
     categories.value = await readJson("/api/categories");
   } catch {
-    /* List remains searchable when category loading fails. */
+    /* 分类读取失败时列表仍然可以搜索。 */
   }
 });
 onBeforeUnmount(() => {
@@ -148,7 +133,6 @@ onBeforeUnmount(() => {
   listRequest?.abort();
   detailRequest?.abort();
 });
-const money = (value) => Number(value).toFixed(2);
 </script>
 
 <template>
@@ -232,7 +216,7 @@ const money = (value) => Number(value).toFixed(2);
               :aria-label="'查看' + product.name"
               @click="showProduct(product.id)"
             >
-              <img
+              <ProductImage
                 :class="{
                   'study-cover': product.sourceType === 'OPEN_LIBRARY',
                   'catalog-image': ['DUMMYJSON', 'MERCHANT_CATALOG'].includes(
@@ -242,9 +226,6 @@ const money = (value) => Number(value).toFixed(2);
                 :src="product.imageUrl"
                 :alt="product.name + '商品图片'"
                 loading="lazy"
-                @error="
-                  (event) => (event.target.src = '/images/book-fallback.svg')
-                "
               /><span v-if="product.stock === 0" class="sold-out"
                 >暂时售罄</span
               >
@@ -267,14 +248,12 @@ const money = (value) => Number(value).toFixed(2);
       <p v-if="detailError" role="alert" class="inline-error">
         {{ detailError }}
       </p>
-      <div v-if="pages > 1 && !loading && !error" class="pagination">
-        <button :disabled="page <= 1" @click="changePage(page - 1)">
-          上一页</button
-        ><span>{{ page }} / {{ pages }}</span
-        ><button :disabled="page >= pages" @click="changePage(page + 1)">
-          下一页
-        </button>
-      </div>
+      <PaginationBar
+        v-if="pages > 1 && !loading && !error"
+        :page="page"
+        :pages="pages"
+        @change="changePage"
+      />
     </section>
     <section class="story">
       <span class="story-mark" aria-hidden="true">✳</span>
@@ -286,113 +265,5 @@ const money = (value) => Number(value).toFixed(2);
     </section>
   </div>
 
-  <dialog ref="dialog" class="product-dialog" aria-labelledby="detail-title">
-    <template v-if="selected"
-      ><div class="dialog-top">
-        <span class="kicker">EVERYDAY FINDS</span
-        ><button
-          class="close"
-          aria-label="关闭商品详情"
-          @click="dialog.close()"
-        >
-          ×
-        </button>
-      </div>
-      <div class="product-detail-body">
-        <div class="detail-gallery">
-          <img
-            class="dialog-image"
-            :src="currentImage"
-            :alt="selected.name + '商品图片'"
-            @error="(event) => (event.target.src = '/images/book-fallback.svg')"
-          />
-          <div
-            v-if="gallery.length > 1"
-            class="gallery-thumbnails"
-            aria-label="商品图片"
-          >
-            <button
-              v-for="(image, index) in gallery"
-              :key="image"
-              :aria-label="'查看商品图片' + (index + 1)"
-              :aria-pressed="currentImage === image"
-              @click="currentImage = image"
-            >
-              <img
-                :src="image"
-                :alt="selected.name + '第' + (index + 1) + '张图片'"
-              />
-            </button>
-          </div>
-        </div>
-        <div class="dialog-info">
-          <span class="kicker">{{ selected.category }}</span>
-          <h2 id="detail-title">{{ selected.name }}</h2>
-          <p class="detail-price">¥{{ money(selected.price) }}</p>
-          <p
-            v-if="
-              selected.originalName && selected.originalName !== selected.name
-            "
-            class="original-name"
-          >
-            {{ selected.originalName }}
-          </p>
-          <p>{{ selected.description }}</p>
-          <dl v-if="specifications.length" class="product-specifications">
-            <template v-for="(spec, index) in specifications" :key="index"
-              ><dt>{{ spec.label }}</dt>
-              <dd>{{ spec.value }}</dd></template
-            >
-          </dl>
-          <p v-if="selected.sourcePrice" class="source-price">
-            原站参考价：{{ selected.sourceCurrency }}
-            {{ Number(selected.sourcePrice).toFixed(2) }} · 采集于
-            {{ selected.sourceObservedAt?.slice(0, 10)
-            }}<br />本站人民币金额为独立演示定价。
-          </p>
-          <div class="stock">
-            {{
-              selected.stock > 0
-                ? "现有库存 " + selected.stock + " 件"
-                : "暂时售罄"
-            }}
-          </div>
-          <p v-if="selected.sourceType !== 'ORIGINAL'" class="source-note">
-            {{
-              selected.sourceType === "MERCHANT_CATALOG"
-                ? "真实商品资料 · " + selected.merchantName
-                : selected.sourceType === "OPEN_LIBRARY"
-                  ? "真实书目资料 · Open Library"
-                  : "电商原型目录 · DummyJSON"
-            }}
-            <a
-              :href="selected.sourceUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              >查看来源 ↗</a
-            >
-          </p>
-          <p v-if="selected.sourceType === 'OPEN_LIBRARY'" class="image-note">
-            封面为本站原创书目示意设计，非出版社实物封面。
-          </p>
-          <p class="stage-note">
-            人民币价格和库存为课程演示数据，不代表实际销售承诺。
-          </p>
-        </div>
-      </div>
-      <div class="product-purchase-bar">
-        <div>
-          <strong>¥{{ money(selected.price) }}</strong
-          ><span>库存 {{ selected.stock }} 件 · 课程演示购买</span>
-        </div>
-        <button
-          class="primary"
-          :disabled="selected.stock === 0"
-          @click="addSelected"
-        >
-          {{ selected.stock > 0 ? "加入购物袋 +" : "暂时售罄" }}
-        </button>
-      </div></template
-    >
-  </dialog>
+  <ProductDialog ref="dialog" :product="selected" @add="addSelected" />
 </template>

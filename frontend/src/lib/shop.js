@@ -1,4 +1,4 @@
-// AI-assisted shared UI state with Codex.
+// AI 辅助实现（Codex、ZCode）。全局共享的界面状态（登录用户、购物袋数量、提示条）与通用工具。
 import { reactive } from "vue";
 import { request, session, setAuthenticationRequired } from "./api";
 import { routeFromHash } from "./route.js";
@@ -97,4 +97,6 @@ export const statuses = {
   COMPLETED: "已完成",
   CANCELLED: "已取消",
 };
+/** 付款方式的中文说明。DEMO 为顾客在本店完成的演示付款，FIXTURE 为预置演示订单。 */
+export const paymentMethods = { DEMO: "演示付款", FIXTURE: "预置数据" };
 export { formatTime as time } from "./format.js";

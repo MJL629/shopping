@@ -1,8 +1,9 @@
-<!-- AI-assisted cart and checkout with Codex. Server validates amounts and stock. -->
+<!-- AI 辅助实现（Codex、ZCode）。购物袋与结算：金额和库存由服务器校验。 -->
 <script setup>
 import { ref, computed, onMounted, watch } from "vue";
 import { request } from "../lib/api";
 import { shop, refreshCart, notify, navigate, money } from "../lib/shop";
+import ProductImage from "../components/ProductImage.vue";
 const cart = ref({ items: [], totalAmount: 0, quantity: 0 }),
   loading = ref(true),
   busy = ref(false),
@@ -133,11 +134,7 @@ onMounted(load);
         :key="item.productId"
         class="cart-line"
       >
-        <img
-          :src="item.imageUrl"
-          :alt="item.name"
-          @error="(event) => (event.target.src = '/images/book-fallback.svg')"
-        />
+        <ProductImage :src="item.imageUrl" :alt="item.name" />
         <div class="cart-description">
           <h3>{{ item.name }}</h3>
           <span class="muted">单价 ¥{{ money(item.price) }}</span>

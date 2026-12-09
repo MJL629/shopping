@@ -1,7 +1,7 @@
-<!-- AI-assisted application shell with Codex. -->
+<!-- AI 辅助实现（Codex、ZCode）。页面外壳：顶部导航、当前路由对应的页面、购物袋快捷入口与提示条。 -->
 <script setup>
 import { onMounted, onBeforeUnmount, nextTick } from "vue";
-import HomeView from "./HomeView.vue";
+import HomeView from "./views/HomeView.vue";
 import CartView from "./views/CartView.vue";
 import OrdersView from "./views/OrdersView.vue";
 import AdminView from "./views/AdminView.vue";
